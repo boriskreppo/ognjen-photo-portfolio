@@ -479,9 +479,24 @@
       // visible years = have at least one visible month
       const visibleYears = yearOrder.filter(y => visibleMonths(y).length > 0);
 
-      let selYear = (visibleYears.includes(activeYear) ? activeYear : visibleYears[0]) || null;
-      let selMonth = (visibleMonths(selYear).includes(activeMonth) ? activeMonth : visibleMonths(selYear)[0]) || null;
+      // deep link from URL (?year=2025&month=march) takes priority over saved admin state
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlYear = urlParams.get('year');
+      const urlMonth = urlParams.get('month');
+
+      let selYear = (visibleYears.includes(urlYear) ? urlYear : null)
+        ?? (visibleYears.includes(activeYear) ? activeYear : visibleYears[0]) ?? null;
+      let selMonth = (visibleMonths(selYear).includes(urlMonth) ? urlMonth : null)
+        ?? (visibleMonths(selYear).includes(activeMonth) ? activeMonth : visibleMonths(selYear)[0]) ?? null;
       let monthsExpanded = false;
+
+      // keep the URL in sync with the selected year/month so it can be shared/bookmarked
+      function updateURL() {
+        const url = new URL(window.location.href);
+        if (selYear) url.searchParams.set('year', selYear); else url.searchParams.delete('year');
+        if (selMonth) url.searchParams.set('month', selMonth); else url.searchParams.delete('month');
+        history.replaceState(null, '', url);
+      }
 
       // ── footer ──
       function renderFooter() {
@@ -504,6 +519,7 @@
             selYear = year;
             selMonth = visibleMonths(year)[0] || null;
             monthsExpanded = false;
+            updateURL();
             renderNav();
             renderGallery();
             renderFooter();
@@ -524,6 +540,7 @@
           if (month === selMonth) li.classList.add('active');
           li.addEventListener('click', () => {
             selMonth = month;
+            updateURL();
             renderNav();
             renderGallery();
             renderFooter();
@@ -589,6 +606,7 @@
         }
       }
 
+      updateURL();
       renderNav();
       renderGallery();
       renderFooter();
