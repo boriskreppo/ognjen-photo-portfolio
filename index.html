@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ognjen — Photography</title>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@900&display=swap" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #fffff7;
+      --ink: #101010;
+      --ink-muted: rgba(16, 16, 16, 0.4);
+      --gap: 20px;
+      --pad: 20px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Satoshi', system-ui, sans-serif;
+      font-weight: 900;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      padding: 40px var(--pad) 0;
+      flex-shrink: 0;
+    }
+
+    .years {
+      display: flex;
+      gap: 24px;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+
+    .muted {
+      color: var(--ink-muted);
+    }
+
+    .months {
+      display: flex;
+      gap: 24px;
+      list-style: none;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .months::-webkit-scrollbar {
+      display: none;
+    }
+
+    .months li {
+      font-size: 40px;
+      letter-spacing: -0.03em;
+      line-height: 48px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .months li.active {
+      color: var(--ink);
+    }
+
+    .logo {
+      position: absolute;
+      top: 40px;
+      right: var(--pad);
+      width: 70px;
+      height: 66px;
+    }
+
+    .logo svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── GALLERY ── */
+    .gallery {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: var(--gap);
+      padding: 10px var(--pad);
+    }
+
+    .gallery::-webkit-scrollbar {
+      display: none;
+    }
+
+
+    .gallery-item {
+      height: 100%;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Two images stacked vertically */
+    .gallery-pair {
+      height: 100%;
+      aspect-ratio: 716 / 901;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+    }
+
+    .gallery-pair .gallery-item {
+      flex: 1;
+      height: auto;
+      width: 100%;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      padding: 9px var(--pad);
+      font-size: 14px;
+      letter-spacing: -0.03em;
+      line-height: 14px;
+    }
+
+    .meta {
+      display: flex;
+      gap: 6px;
+    }
+
+    footer .instagram {
+      margin-left: auto;
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      opacity: 0.6;
+    }
+
+    /* ── MOBILE ── */
+    @media (max-width: 768px) {
+      body {
+        height: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--bg);
+        padding-top: 120px;
+        padding-bottom: 18px;
+      }
+
+      .years {
+        font-size: 20px;
+        margin-bottom: 12px;
+      }
+
+      .months {
+        gap: 16px;
+      }
+
+      .months li {
+        font-size: 24px;
+        line-height: 30px;
+      }
+
+      .logo {
+        top: 48px;
+        width: 43px;
+        height: 40px;
+      }
+
+      .gallery {
+        overflow: visible;
+        height: auto;
+        flex-direction: column;
+        padding: 0 var(--pad);
+        gap: 24px;
+      }
+
+      .gallery-item {
+        height: auto;
+        width: 100%;
+      }
+
+      .gallery-item img {
+        height: auto;
+      }
+
+      .gallery-pair {
+        width: 100%;
+        height: auto;
+        aspect-ratio: unset;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .gallery-pair .gallery-item {
+        flex: none;
+        width: 100%;
+        height: auto;
+      }
+
+      .gallery-pair .gallery-item img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 335 / 239;
+        object-fit: cover;
+      }
+
+      footer {
+        position: static;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: nowrap;
+        gap: 0;
+        font-size: 12px;
+        letter-spacing: -0.03em;
+        line-height: 12px;
+        padding: 24px var(--pad) 26px;
+      }
+
+      footer .meta {
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      footer .instagram {
+        margin-left: 0;
+        align-self: flex-end;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="years">
+      <span class="muted">2025</span>
+      <span>2026</span>
+    </div>
+    <ul class="months">
+      <li class="active">January</li>
+      <li>March</li>
+      <li>April</li>
+      <li>July</li>
+      <li>October</li>
+      <li>November</li>
+      <li>+</li>
+    </ul>
+    <div class="logo" aria-label="Ognjen">
+      <svg viewBox="0 0 70.0552 65.0528" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M48.4131 7.65655C47.5798 7.23083 46.4035 6.70142 45.031 6.03555C44.0126 5.53888 42.8961 4.9276 41.6489 4.39818C40.5543 3.93426 39.2363 3.85239 38.0054 3.42667C36.8563 3.02825 35.6908 2.58616 34.4545 2.2696C33.2182 1.95304 32.0528 1.65831 30.8056 1.47274C29.5584 1.28718 28.3385 0.888748 27.0913 0.856001C25.8441 0.823253 24.6133 1.2326 23.3715 1.40179C22.1298 1.57099 20.8881 1.6474 19.6899 2.05128C18.4917 2.45517 17.3916 2.97913 16.2915 3.63953C15.2567 4.26173 14.32 5.08042 13.3614 5.97006C12.49 6.77783 11.4335 7.52556 10.6383 8.57894C9.88132 9.58865 9.35849 10.7839 8.63959 11.8373C7.92069 12.8907 7.01118 13.8131 6.35219 14.8992C5.6932 15.9853 5.39911 17.2843 4.81092 18.4032C4.22273 19.522 3.29688 20.5045 2.79038 21.6615C2.28389 22.8186 2.20219 24.1722 1.79917 25.362C1.39616 26.5518 1.09117 27.7962 0.81886 29.0188C0.546551 30.2414 0.170763 31.4803 0.0509473 32.7356C-0.0688689 33.9909 0.0509473 35.2626 0.121748 36.5234C0.192548 37.7842 0.203441 39.045 0.481196 40.2894C0.758952 41.5338 0.993138 42.7673 1.48874 43.9625C1.98434 45.1578 2.57798 46.2276 3.27509 47.3301C3.92863 48.3671 4.88172 49.2185 5.74766 50.2118C6.54825 51.1288 7.39241 52.0402 8.38362 52.919C9.44018 53.8577 10.2408 54.9438 11.2429 55.6425C12.3866 56.4393 13.5248 57.1106 14.6358 57.6673C15.8449 58.2677 17.1629 58.4642 18.3883 58.8735C19.6137 59.2829 20.7846 59.9324 22.0808 60.2435C23.3062 60.5382 24.6459 60.5055 25.9803 60.8002C27.1948 61.0731 28.4365 61.4824 29.7763 61.8208C31.0833 62.1483 32.3469 62.4103 33.5341 62.7487C34.8303 63.1252 36.1047 63.3436 37.292 63.6601C38.5991 64.0094 39.7755 64.6535 40.9954 64.8281C42.3079 65.0191 43.6259 65.1283 44.8894 64.9919C46.1529 64.8554 47.2912 64.2496 48.5384 63.682C49.6113 63.1962 50.8312 62.7432 51.9477 61.8481C52.8572 61.1167 53.7939 60.2053 54.7525 59.1519C55.564 58.2568 56.2665 57.0779 57.1815 55.9481C57.9821 54.9602 59.0168 54.0542 59.8392 52.9299C60.6126 51.8765 61.2933 50.7031 62.0504 49.5678C62.8074 48.4326 63.5481 47.341 64.2343 46.1894C64.9205 45.0377 65.683 43.897 66.2821 42.7181C66.8811 41.5392 67.2297 40.1529 67.7144 38.9467C68.2372 37.6423 68.869 36.4252 69.1794 35.1917C69.5334 33.7945 69.37 32.4245 69.3755 31.1856C69.3755 29.7556 69.2666 28.4239 68.9017 27.114C68.5368 25.8041 67.9649 24.5488 67.2842 23.3371C66.6034 22.1255 65.8627 20.9957 64.9695 19.9259C64.0764 18.8562 63.1723 17.8355 62.1484 16.8968C61.1245 15.958 60.0244 15.1011 58.9297 14.2824C57.835 13.4638 56.7567 12.4595 55.6293 11.7445C54.3821 10.9531 53.1622 10.2545 52.0457 9.63231C50.6243 8.84092 49.3825 8.14776 48.3968 7.64564L48.4131 7.65655ZM49.2409 46.2985C48.1354 47.1772 47.0134 47.7831 45.7554 48.1542C44.4973 48.5254 43.1575 48.629 41.8069 48.7546C40.4562 48.8801 39.1709 49.3549 37.8366 49.5023C36.5023 49.6497 35.1898 49.7916 33.9262 50.2173C32.739 50.6157 31.5136 50.9869 30.2827 51.3635C29.0519 51.7401 27.7721 51.811 26.5303 52.0839C25.2886 52.3568 24.0741 52.908 22.8106 53.0063C21.5471 53.1045 20.2618 52.8917 18.9928 52.7443C17.7238 52.5969 16.5202 52.3295 15.2948 51.8765C14.1566 51.4562 12.9748 50.9759 11.8474 50.2337C10.6765 49.4587 9.89766 48.3507 9.08618 47.3246C8.27469 46.2985 7.38152 45.2342 6.89681 43.9625C6.4121 42.6909 6.37942 41.37 6.21059 39.9946C6.04176 38.6193 5.63329 37.353 5.71498 35.9722C5.79668 34.5913 6.37397 33.3687 6.64084 32.0206C6.9077 30.6725 6.85324 29.3026 7.27804 28.0091C7.70284 26.7156 8.15488 25.4329 8.71039 24.2049C9.2659 22.9769 10.0447 21.8307 10.72 20.6791C11.3954 19.5275 12.0435 18.2667 12.8386 17.2188C13.6773 16.1108 14.6903 15.1721 15.6162 14.2552C16.6183 13.2618 17.7511 12.5141 18.824 11.8046C20.0112 11.0186 21.1985 10.4073 22.4239 10.0526C23.7528 9.66506 25.1198 9.29938 26.4377 9.5177C27.8919 9.75784 29.1935 9.93796 30.4135 10.0144C31.9003 10.1072 33.2237 10.4565 34.4327 10.3964C35.9087 10.3255 37.2321 10.1836 38.452 10.0471C39.8626 9.89429 41.1424 9.45766 42.4441 9.49041C43.7457 9.52315 44.9221 10.0144 46.3272 10.4837C47.4382 10.8549 48.7562 11.1114 50.0851 11.9028C51.3758 12.7761 52.4487 13.7803 53.4563 14.6645C54.6871 15.7452 55.7764 16.7385 56.5933 17.6827C58.0964 19.4293 59.0604 20.7883 59.1911 21.2522C59.5179 22.3984 59.2619 23.7956 59.1802 25.2583C59.1094 26.5027 58.8643 27.7962 58.5539 29.1607C58.2707 30.416 58.1836 31.7805 57.737 33.0631C57.2904 34.3457 56.5552 35.4537 55.9997 36.6544C55.4441 37.8551 54.8396 39.0723 54.1861 40.1857C53.4835 41.3919 52.9334 42.6417 52.171 43.6241C51.2669 44.7976 50.145 45.5726 49.2355 46.2931L49.2409 46.2985Z"
+          fill="currentColor" />
+        <path
+          d="M64.9672 10.176C62.0392 10.176 59.8312 7.968 59.8312 5.088C59.8312 2.208 62.0632 0 64.9672 0C67.8712 0 70.0552 2.184 70.0552 5.088C70.0552 7.992 67.8712 10.176 64.9672 10.176ZM64.9672 9.264C67.3432 9.264 69.0952 7.488 69.0952 5.088C69.0952 2.688 67.3432 0.912 64.9672 0.912C62.5672 0.912 60.8152 2.688 60.8152 5.088C60.8152 7.488 62.5672 9.264 64.9672 9.264ZM63.8872 7.872H62.9032V2.136H65.2072C66.4792 2.136 67.3192 2.784 67.3192 3.888C67.3192 4.632 66.9112 5.28 66.1672 5.568L67.4152 7.872H66.3352L65.2552 5.808H63.8872V7.872ZM66.2872 3.96C66.2872 3.36 65.9032 3.072 65.1832 3.072H63.8872V4.92H65.1832C65.8792 4.92 66.2872 4.56 66.2872 3.96Z"
+          fill="currentColor" />
+      </svg>
+    </div>
+  </header>
+
+  <main class="gallery">
+
+      <!-- Portrait -->
+      <div class="gallery-item" style="aspect-ratio: 1934/2901;">
+        <img src="http://localhost:3845/assets/06c85cf2c4c9e9a8104c7fbf9519ed8bc7cb149e.png" alt="" />
+      </div>
+
+      <!-- Pair: two landscape images stacked -->
+      <div class="gallery-pair">
+        <div class="gallery-item">
+          <img src="http://localhost:3845/assets/f5d6cee17b8d609d8d2c7779cc4a46ad17fba7f1.png" alt="" />
+        </div>
+        <div class="gallery-item">
+          <img src="http://localhost:3845/assets/341a49a8204c34b3467d908f8d498e0eee8610c8.png" alt="" />
+        </div>
+      </div>
+
+      <!-- Portrait -->
+      <div class="gallery-item" style="aspect-ratio: 2731/4096;">
+        <img src="http://localhost:3845/assets/eb7a213dccc408d494ca968395b89691f3b6981c.png" alt="" />
+      </div>
+
+      <!-- Portrait (narrow) -->
+      <div class="gallery-item" style="aspect-ratio: 1206/2115;">
+        <img src="http://localhost:3845/assets/be8b322f35ecbb08679709ea1512786a525b4607.png" alt="" />
+      </div>
+
+      <!-- Portrait -->
+      <div class="gallery-item" style="aspect-ratio: 2731/4096;">
+        <img src="http://localhost:3845/assets/11347825865531c04d183256a46ce005286e0c92.png" alt="" />
+      </div>
+
+      <!-- Landscape (wide) -->
+      <div class="gallery-item" style="aspect-ratio: 4096/2731;">
+        <img src="http://localhost:3845/assets/2c92f002817a0a5b0feebb66095fbe774b34976d.png" alt="" />
+      </div>
+
+      <!-- Portrait -->
+      <div class="gallery-item" style="aspect-ratio: 2731/4096;">
+        <img src="http://localhost:3845/assets/9653147c23be73d8f9f4237928a5a75f07a114a1.png" alt="" />
+      </div>
+
+      <!-- Portrait -->
+      <div class="gallery-item" style="aspect-ratio: 2731/4096;">
+        <img src="http://localhost:3845/assets/7ed77c3e5303d53e967ac113cef08445cba89adb.png" alt="" />
+      </div>
+
+      <!-- Portrait -->
+      <div class="gallery-item" style="aspect-ratio: 2731/4096;">
+        <img src="http://localhost:3845/assets/d07bf7525ec2cbc5e56ae825021f922f56161e7f.png" alt="" />
+      </div>
+
+      <!-- Pair: two square-ish images stacked -->
+      <div class="gallery-pair" style="aspect-ratio: 698/901;">
+        <div class="gallery-item">
+          <img src="http://localhost:3845/assets/3bad0326bb0f74762617d19f8f6016a95f710a22.png" alt="" />
+        </div>
+        <div class="gallery-item">
+          <img src="http://localhost:3845/assets/b26199a2626857d680d2bcd33de6ded1040a3d3f.png" alt="" />
+        </div>
+      </div>
+
+      <!-- Portrait -->
+      <div class="gallery-item" style="aspect-ratio: 3024/4032;">
+        <img src="http://localhost:3845/assets/e31e8f175efcf562df42bd09de40992f8c20815e.png" alt="" />
+      </div>
+
+  </main>
+
+  <footer>
+    <div class="meta">
+      <span class="muted">camera</span>
+      <span>Ricoh GRx III</span>
+    </div>
+    <div class="meta">
+      <span class="muted">location</span>
+      <span>Guča/Serbia</span>
+    </div>
+    <a href="https://www.instagram.com/vlaskalin/" class="instagram" target="_blank" rel="noopener">instagram</a>
+  </footer>
+
+  <script src="https://unpkg.com/lenis@latest/dist/lenis.min.js"></script>
+  <script>
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'u' || e.key === 'U' || e.key === 's' || e.key === 'S')) e.preventDefault();
+      if (e.key === 'F12') e.preventDefault();
+    });
+
+    const gallery = document.querySelector('.gallery');
+
+    // ── Mobile: Lenis smooth vertical scroll ──────────────
+    let lenis = null;
+
+    function initLenis() {
+      if (lenis) { lenis.destroy(); lenis = null; }
+      if (window.innerWidth <= 768) {
+        lenis = new Lenis({ duration: 1.2 });
+      }
+    }
+
+    function raf(time) {
+      if (lenis) lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+
+    initLenis();
+    requestAnimationFrame(raf);
+    window.addEventListener('resize', initLenis);
+
+    // ── Desktop: smooth horizontal gallery scroll (lerp) ──
+    let targetX      = 0;
+    let scrollTicking = false;
+
+    function stepScroll() {
+      const diff = targetX - gallery.scrollLeft;
+      if (Math.abs(diff) < 0.5) {
+        gallery.scrollLeft = targetX;
+        scrollTicking = false;
+        return;
+      }
+      gallery.scrollLeft += diff * 0.09;
+      requestAnimationFrame(stepScroll);
+    }
+
+    gallery.addEventListener('wheel', e => {
+      if (window.innerWidth <= 768) return;
+      const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!delta) return;
+      e.preventDefault();
+      targetX = Math.max(0,
+        Math.min(gallery.scrollWidth - gallery.clientWidth, targetX + delta));
+      if (!scrollTicking) { scrollTicking = true; requestAnimationFrame(stepScroll); }
+    }, { passive: false });
+
+    // ── CMS SYNC ──────────────────────────────────────────────
+    // Reads from the same localStorage key admin.html writes to.
+    // If data exists the nav and gallery are rebuilt dynamically;
+    // if not, the hardcoded HTML above is used as-is.
+    (async function initCMS() {
+      const STORAGE_KEY = 'ognjen_portfolio';
+      let raw;
+      try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; }
+      if (!raw) return;
+
+      let portfolio;
+      try { portfolio = JSON.parse(raw); } catch (e) { return; }
+
+      const { yearOrder, monthOrder, meta, data, hiddenMonths = {}, activeYear, activeMonth } = portfolio;
+      if (!yearOrder || !data) return;
+
+      // load photo blobs from IndexedDB
+      const srcMap = {};
+      try {
+        const idb = await new Promise((res, rej) => {
+          const r = indexedDB.open('ognjen_photos', 1);
+          r.onsuccess = e => res(e.target.result);
+          r.onerror = e => rej(e.target.error);
+          r.onupgradeneeded = e => e.target.result.createObjectStore('photos', { keyPath: 'id' });
+        });
+        const entries = await new Promise((res, rej) => {
+          const tx = idb.transaction('photos', 'readonly');
+          const r = tx.objectStore('photos').getAll();
+          r.onsuccess = e => res(e.target.result);
+          r.onerror = e => rej(e.target.error);
+        });
+        entries.forEach(({ id, blob }) => { srcMap[id] = URL.createObjectURL(blob); });
+      } catch (e) { /* IDB unavailable — photos won't display */ }
+
+      // visible months = not hidden AND has at least one non-hidden photo
+      function visibleMonths(year) {
+        return (monthOrder[year] || []).filter(month => {
+          if (hiddenMonths[`${year}/${month}`]) return false;
+          return (data[year]?.[month] || []).some(p => !p.hidden);
+        });
+      }
+      // visible years = have at least one visible month
+      const visibleYears = yearOrder.filter(y => visibleMonths(y).length > 0);
+
+      let selYear = (visibleYears.includes(activeYear) ? activeYear : visibleYears[0]) || null;
+      let selMonth = (visibleMonths(selYear).includes(activeMonth) ? activeMonth : visibleMonths(selYear)[0]) || null;
+      let monthsExpanded = false;
+
+      // ── footer ──
+      function renderFooter() {
+        const m = meta?.[`${selYear}/${selMonth}`] || {};
+        const metas = document.querySelectorAll('footer .meta');
+        if (metas[0]) metas[0].querySelector('span:last-child').textContent = m.camera || 'Ricoh GRx III';
+        if (metas[1]) metas[1].querySelector('span:last-child').textContent = m.location || 'Guča/Serbia';
+      }
+
+      // ── nav ──
+      function renderNav() {
+        const yearsEl = document.querySelector('.years');
+        yearsEl.innerHTML = '';
+        [...visibleYears].sort((a, b) => a - b).forEach(year => {
+          const span = document.createElement('span');
+          span.textContent = year;
+          if (year !== selYear) span.classList.add('muted');
+          span.style.cursor = 'pointer';
+          span.addEventListener('click', () => {
+            selYear = year;
+            selMonth = visibleMonths(year)[0] || null;
+            monthsExpanded = false;
+            renderNav();
+            renderGallery();
+            renderFooter();
+          });
+          yearsEl.appendChild(span);
+        });
+
+        const monthsEl = document.querySelector('.months');
+        monthsEl.innerHTML = '';
+        const allMonths = visibleMonths(selYear);
+        const LIMIT = 6;
+        const showAll = monthsExpanded || allMonths.length <= LIMIT;
+        const toShow = showAll ? allMonths : allMonths.slice(0, LIMIT);
+
+        toShow.forEach(month => {
+          const li = document.createElement('li');
+          li.textContent = month.charAt(0).toUpperCase() + month.slice(1);
+          if (month === selMonth) li.classList.add('active');
+          li.addEventListener('click', () => {
+            selMonth = month;
+            renderNav();
+            renderGallery();
+            renderFooter();
+          });
+          monthsEl.appendChild(li);
+        });
+
+        if (!showAll) {
+          const more = document.createElement('li');
+          more.textContent = '+';
+          more.addEventListener('click', () => {
+            monthsExpanded = true;
+            renderNav();
+          });
+          monthsEl.appendChild(more);
+        }
+      }
+
+      // ── gallery ──
+      function renderGallery() {
+        targetX = 0;
+        gallery.scrollLeft = 0;
+
+        const photos = selMonth
+          ? (data[selYear]?.[selMonth] || []).filter(p => !p.hidden)
+          : [];
+
+        while (gallery.firstChild) gallery.removeChild(gallery.firstChild);
+
+        let i = 0;
+        while (i < photos.length) {
+          const photo = photos[i];
+          const next = photos[i + 1];
+
+          // two consecutive photos sharing the same stackId → render as a pair
+          if (photo.stackId && next?.stackId === photo.stackId) {
+            const pair = document.createElement('div');
+            pair.className = 'gallery-pair';
+
+            [photo, next].forEach(p => {
+              const item = document.createElement('div');
+              item.className = 'gallery-item';
+              const img = document.createElement('img');
+              img.src = srcMap[p.id] || '';
+              img.alt = '';
+              item.appendChild(img);
+              pair.appendChild(item);
+            });
+
+            gallery.appendChild(pair);
+            i += 2;
+          } else {
+            const item = document.createElement('div');
+            item.className = 'gallery-item';
+            item.style.aspectRatio = (photo.w && photo.h) ? `${photo.w} / ${photo.h}` : '3 / 4';
+            const img = document.createElement('img');
+            img.src = srcMap[photo.id] || '';
+            img.alt = '';
+            item.appendChild(img);
+            gallery.appendChild(item);
+            i++;
+          }
+        }
+      }
+
+      renderNav();
+      renderGallery();
+      renderFooter();
+      targetX = 0;
+      initLenis();
+    })();
+  </script>
+</body>
+
+</html>
