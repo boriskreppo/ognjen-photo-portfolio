@@ -104,23 +104,23 @@ header {
 }
 
 
+/* equal width per photo; height follows its natural aspect ratio so
+   nothing gets cropped. --photo-scale / --custom-width let a single
+   photo (or pair) override the default width from the admin. */
 .gallery-item {
-  height: 100%;
+  width: var(--custom-width, calc(min(28vw, 50vh) * var(--photo-scale, 1)));
   flex-shrink: 0;
-  overflow: hidden;
 }
 
 .gallery-item img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   display: block;
 }
 
-/* Two images stacked vertically */
+/* Two images stacked vertically, sharing the same width as a single item */
 .gallery-pair {
-  height: 100%;
-  aspect-ratio: 716 / 901;
+  width: var(--custom-width, calc(min(28vw, 50vh) * var(--photo-scale, 1)));
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -128,8 +128,6 @@ header {
 }
 
 .gallery-pair .gallery-item {
-  flex: 1;
-  height: auto;
   width: 100%;
 }
 
@@ -209,33 +207,17 @@ footer a:hover {
   }
 
   .gallery-item {
-    height: auto;
     width: 100%;
-  }
-
-  .gallery-item img {
-    height: auto;
   }
 
   .gallery-pair {
     width: 100%;
-    height: auto;
-    aspect-ratio: unset;
     flex-direction: column;
     gap: 24px;
   }
 
   .gallery-pair .gallery-item {
-    flex: none;
     width: 100%;
-    height: auto;
-  }
-
-  .gallery-pair .gallery-item img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 335 / 239;
-    object-fit: cover;
   }
 
   footer {

@@ -185,6 +185,17 @@ gallery.addEventListener('wheel', e => {
 
     while (gallery.firstChild) gallery.removeChild(gallery.firstChild);
 
+    // width/height attrs (not inline style) let the browser reserve the
+    // correct aspect ratio before the image loads, without cropping it
+    function sizeImg(img, p) {
+      if (p.w && p.h) { img.width = p.w; img.height = p.h; }
+    }
+    // pair/item width is driven by --photo-scale, set from the admin's
+    // per-photo size scale (defaults to 100 = no override)
+    function applyScale(el, scale) {
+      if (scale && scale !== 100) el.style.setProperty('--photo-scale', scale / 100);
+    }
+
     let i = 0;
     while (i < photos.length) {
       const photo = photos[i];
@@ -194,6 +205,7 @@ gallery.addEventListener('wheel', e => {
       if (photo.stackId && next?.stackId === photo.stackId) {
         const pair = document.createElement('div');
         pair.className = 'gallery-pair';
+        applyScale(pair, photo.scale);
 
         [photo, next].forEach(p => {
           const item = document.createElement('div');
@@ -201,6 +213,7 @@ gallery.addEventListener('wheel', e => {
           const img = document.createElement('img');
           img.src = srcMap[p.id] || '';
           img.alt = '';
+          sizeImg(img, p);
           item.appendChild(img);
           pair.appendChild(item);
         });
@@ -210,10 +223,11 @@ gallery.addEventListener('wheel', e => {
       } else {
         const item = document.createElement('div');
         item.className = 'gallery-item';
-        item.style.aspectRatio = (photo.w && photo.h) ? `${photo.w} / ${photo.h}` : '3 / 4';
+        applyScale(item, photo.scale);
         const img = document.createElement('img');
         img.src = srcMap[photo.id] || '';
         img.alt = '';
+        sizeImg(img, photo);
         item.appendChild(img);
         gallery.appendChild(item);
         i++;

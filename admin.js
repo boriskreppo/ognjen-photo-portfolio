@@ -149,7 +149,17 @@ function getMeta() {
   return meta[k];
 }
 
-function markDirty() { document.getElementById('btn-save').classList.add('active'); }
+function markDirty() {
+  document.getElementById('btn-save').classList.add('active');
+  document.getElementById('save-status').textContent = 'unsaved changes';
+}
+
+window.addEventListener('beforeunload', e => {
+  if (document.getElementById('btn-save').classList.contains('active')) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
 
 // ── CONFIRM DIALOG ────────────────────────────────────────
 let _confirmCb = null;
@@ -305,7 +315,7 @@ function renderMain() {
         <i data-lucide="grip-vertical" style="width:20px;height:20px;"></i>
       </div>
       <img class="photo-thumb" src="${srcCache[photo.id] || ''}" alt="${photo.name}" />
-      <div class="photo-meta">
+      <div class="photo-meta has-scale-field">
         <div class="photo-field">
           <span class="photo-field-label">Image name</span>
           <span class="photo-field-value">${photo.name}</span>
@@ -313,6 +323,16 @@ function renderMain() {
         <div class="photo-field">
           <span class="photo-field-label">Date uploaded</span>
           <span class="photo-field-value">${photo.date}</span>
+        </div>
+        <div class="photo-field" style="align-items: center;">
+          <span class="photo-field-label">Size scale</span>
+          <div class="photo-scale-control">
+            <button type="button" class="photo-scale-btn" onclick="changeScale(${photo.id}, -10)">− 10%</button>
+            <div class="photo-scale-info">
+              <span class="photo-scale-percent">${photo.scale || 100}%</span>
+            </div>
+            <button type="button" class="photo-scale-btn" onclick="changeScale(${photo.id}, 10)">+ 10%</button>
+          </div>
         </div>
       </div>
       <div class="photo-actions">
@@ -351,6 +371,18 @@ function initSortable() {
 }
 
 // ── PHOTO ACTIONS ─────────────────────────────────────────
+function changeScale(id, amount) {
+  const p = getPhotos().find(p => p.id === id);
+  if (!p) return;
+  const scale = Math.max(10, Math.min(300, (p.scale || 100) + amount));
+  p.scale = scale;
+  markDirty();
+
+  const row = document.querySelector(`.photo-row[data-id="${id}"]`);
+  const percentEl = row?.querySelector('.photo-scale-percent');
+  if (percentEl) percentEl.textContent = `${scale}%`;
+}
+
 function toggleHide(id) {
   const p = getPhotos().find(p => p.id === id);
   if (!p) return;
@@ -451,6 +483,7 @@ function saveChanges() {
   document.getElementById('btn-save').classList.remove('active');
   const btn = document.getElementById('btn-save');
   btn.textContent = 'Saved ✓';
+  document.getElementById('save-status').textContent = '';
   setTimeout(() => { btn.textContent = 'Save changes'; }, 1400);
 }
 
@@ -466,31 +499,47 @@ async function handleFiles(files) {
   const today = new Date();
   const dateStr = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}.`;
   const photos = getPhotos();
-  const total = files.length;
+  const fileArr = Array.from(files);
+  const total = fileArr.length;
 
   const progressEl = document.getElementById('upload-progress');
   const fillEl = document.getElementById('upload-progress-fill');
   const labelEl = document.getElementById('upload-progress-label');
   const cancelBtn = document.getElementById('upload-cancel-btn');
+  const errorEl = document.getElementById('upload-error');
+  errorEl.classList.remove('visible');
   progressEl.style.display = 'flex';
   fillEl.style.width = '0%';
   labelEl.textContent = `0 / ${total}`;
   cancelBtn.disabled = true;
 
+  let failed = 0;
+  const failReasons = [];
   for (let i = 0; i < total; i++) {
-    const { blob, w, h } = await readFile(Array.from(files)[i]);
-    const id = nextId++;
-    await idbPut(id, blob);
-    srcCache[id] = URL.createObjectURL(blob);
-    photos.push({ id, name: Array.from(files)[i].name, date: dateStr, hidden: false, w, h });
+    try {
+      const { blob, w, h } = await readFile(fileArr[i]);
+      if (!blob) throw new Error('encode failed');
+      const id = nextId++;
+      await idbPut(id, blob);
+      srcCache[id] = URL.createObjectURL(blob);
+      photos.push({ id, name: fileArr[i].name, date: dateStr, hidden: false, w, h });
+      markDirty();
+    } catch (e) {
+      failed++;
+      if (!failReasons.includes(e.message)) failReasons.push(e.message);
+    }
     fillEl.style.width = `${Math.round(((i + 1) / total) * 100)}%`;
     labelEl.textContent = `${i + 1} / ${total}`;
   }
 
   progressEl.style.display = 'none';
   cancelBtn.disabled = false;
-  markDirty();
-  closeUpload();
+  if (failed) {
+    errorEl.textContent = `${failed} file${failed !== 1 ? 's' : ''} failed — ${failReasons.join('; ')}`;
+    errorEl.classList.add('visible');
+  } else {
+    closeUpload();
+  }
   renderMain();
 }
 
