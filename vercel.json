@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/auth", "destination": "/api/auth" },
+    { "source": "/api/manifest", "destination": "/api/manifest" },
+    { "source": "/api/upload", "destination": "/api/upload" },
+    { "source": "/api/delete", "destination": "/api/delete" }
+  ]
+}
