@@ -51,38 +51,20 @@ gallery.addEventListener('wheel', e => {
 }, { passive: false });
 
 // ── CMS SYNC ──────────────────────────────────────────────
-// Reads from the same localStorage key admin.html writes to.
-// If data exists the nav and gallery are rebuilt dynamically;
-// if not, the hardcoded HTML above is used as-is.
+// Reads from the /api/manifest endpoint (server-side JSON file),
+// which admin.html writes to via PUT. If data exists the nav and
+// gallery are rebuilt dynamically; if not, the hardcoded HTML
+// above is used as-is.
 (async function initCMS() {
-  const STORAGE_KEY = 'ognjen_portfolio';
-  let raw;
-  try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; }
-  if (!raw) return;
-
   let portfolio;
-  try { portfolio = JSON.parse(raw); } catch (e) { return; }
-
-  const { yearOrder, monthOrder, meta, data, hiddenMonths = {}, activeYear, activeMonth } = portfolio;
-  if (!yearOrder || !data) return;
-
-  // load photo blobs from IndexedDB
-  const srcMap = {};
   try {
-    const idb = await new Promise((res, rej) => {
-      const r = indexedDB.open('ognjen_photos', 1);
-      r.onsuccess = e => res(e.target.result);
-      r.onerror = e => rej(e.target.error);
-      r.onupgradeneeded = e => e.target.result.createObjectStore('photos', { keyPath: 'id' });
-    });
-    const entries = await new Promise((res, rej) => {
-      const tx = idb.transaction('photos', 'readonly');
-      const r = tx.objectStore('photos').getAll();
-      r.onsuccess = e => res(e.target.result);
-      r.onerror = e => rej(e.target.error);
-    });
-    entries.forEach(({ id, blob }) => { srcMap[id] = URL.createObjectURL(blob); });
-  } catch (e) { /* IDB unavailable — photos won't display */ }
+    const res = await fetch('/api/manifest', { cache: 'no-store' });
+    if (!res.ok) return;
+    portfolio = await res.json();
+  } catch (e) { return; }
+
+  const { yearOrder, monthOrder, meta, data, hiddenMonths = {} } = portfolio;
+  if (!yearOrder || !yearOrder.length || !data) return;
 
   // visible months = not hidden AND has at least one non-hidden photo
   function visibleMonths(year) {
@@ -93,16 +75,15 @@ gallery.addEventListener('wheel', e => {
   }
   // visible years = have at least one visible month
   const visibleYears = yearOrder.filter(y => visibleMonths(y).length > 0);
+  if (!visibleYears.length) return;
 
-  // deep link from URL (?year=2025&month=march) takes priority over saved admin state
+  // deep link from URL (?year=2025&month=march) takes priority over the default
   const urlParams = new URLSearchParams(window.location.search);
   const urlYear = urlParams.get('year');
   const urlMonth = urlParams.get('month');
 
-  let selYear = (visibleYears.includes(urlYear) ? urlYear : null)
-    ?? (visibleYears.includes(activeYear) ? activeYear : visibleYears[0]) ?? null;
-  let selMonth = (visibleMonths(selYear).includes(urlMonth) ? urlMonth : null)
-    ?? (visibleMonths(selYear).includes(activeMonth) ? activeMonth : visibleMonths(selYear)[0]) ?? null;
+  let selYear = (visibleYears.includes(urlYear) ? urlYear : null) ?? visibleYears[0];
+  let selMonth = (visibleMonths(selYear).includes(urlMonth) ? urlMonth : null) ?? visibleMonths(selYear)[0] ?? null;
   let monthsExpanded = false;
 
   // keep the URL in sync with the selected year/month so it can be shared/bookmarked
@@ -117,8 +98,8 @@ gallery.addEventListener('wheel', e => {
   function renderFooter() {
     const m = meta?.[`${selYear}/${selMonth}`] || {};
     const metas = document.querySelectorAll('footer .meta');
-    if (metas[0]) metas[0].querySelector('span:last-child').textContent = m.camera || 'Ricoh GRx III';
-    if (metas[1]) metas[1].querySelector('span:last-child').textContent = m.location || 'Guča/Serbia';
+    if (metas[0]) metas[0].querySelector('span:last-child').textContent = m.camera || 'Ricoh GR IIIx';
+    if (metas[1]) metas[1].querySelector('span:last-child').textContent = m.location || '';
   }
 
   // ── nav ──
@@ -211,7 +192,7 @@ gallery.addEventListener('wheel', e => {
           const item = document.createElement('div');
           item.className = 'gallery-item';
           const img = document.createElement('img');
-          img.src = srcMap[p.id] || '';
+          img.src = p.url || '';
           img.alt = '';
           sizeImg(img, p);
           item.appendChild(img);
@@ -225,7 +206,7 @@ gallery.addEventListener('wheel', e => {
         item.className = 'gallery-item';
         applyScale(item, photo.scale);
         const img = document.createElement('img');
-        img.src = srcMap[photo.id] || '';
+        img.src = photo.url || '';
         img.alt = '';
         sizeImg(img, photo);
         item.appendChild(img);

@@ -1,0 +1,85 @@
+// ── Manifest: read (public) / write (admin) — stored in Vercel Blob ──
+const { put, list } = require('@vercel/blob');
+const { isAuthed } = require('./auth');
+
+const MANIFEST_KEY = 'manifest.json';
+
+const EMPTY_MANIFEST = {
+  yearOrder: [],
+  monthOrder: {},
+  meta: {},
+  data: {},
+  hiddenMonths: {},
+};
+
+async function readManifest() {
+  try {
+    const { blobs } = await list({ prefix: MANIFEST_KEY, token: process.env.BLOB_READ_WRITE_TOKEN });
+    if (!blobs.length) return { ...EMPTY_MANIFEST };
+    const res = await fetch(blobs[0].url, { cache: 'no-store' });
+    if (!res.ok) return { ...EMPTY_MANIFEST };
+    return await res.json();
+  } catch {
+    return { ...EMPTY_MANIFEST };
+  }
+}
+
+async function writeManifest(manifest) {
+  await put(MANIFEST_KEY, JSON.stringify(manifest), {
+    access: 'public',
+    contentType: 'application/json',
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+    addRandomSuffix: false,
+    allowOverwrite: true,
+  });
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+
+  if (req.method === 'GET') {
+    return res.status(200).json(await readManifest());
+  }
+
+  if (req.method === 'PUT') {
+    if (!isAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+
+    const body = req.body || {};
+    const manifest = { ...EMPTY_MANIFEST };
+    manifest.yearOrder = Array.isArray(body.yearOrder) ? body.yearOrder.map(String) : [];
+    manifest.hiddenMonths = (body.hiddenMonths && typeof body.hiddenMonths === 'object') ? body.hiddenMonths : {};
+    manifest.meta = (body.meta && typeof body.meta === 'object') ? body.meta : {};
+    manifest.monthOrder = {};
+    manifest.data = {};
+
+    for (const year of manifest.yearOrder) {
+      const months = Array.isArray(body.monthOrder?.[year]) ? body.monthOrder[year].map(String) : [];
+      manifest.monthOrder[year] = months;
+      manifest.data[year] = {};
+      for (const month of months) {
+        const photos = Array.isArray(body.data?.[year]?.[month]) ? body.data[year][month] : [];
+        manifest.data[year][month] = photos.map(p => ({
+          id: String(p.id || ''),
+          url: String(p.url || ''),
+          name: String(p.name || ''),
+          date: String(p.date || ''),
+          hidden: !!p.hidden,
+          w: Number(p.w) || null,
+          h: Number(p.h) || null,
+          stackId: p.stackId ? String(p.stackId) : null,
+          scale: Number(p.scale) || 100,
+        })).filter(p => p.id && p.url);
+      }
+    }
+
+    try {
+      await writeManifest(manifest);
+    } catch (e) {
+      console.error('writeManifest error:', e.message, e.status, e.code);
+      return res.status(500).json({ error: e.message });
+    }
+    return res.status(200).json({ ok: true });
+  }
+
+  res.status(405).json({ error: 'Method not allowed' });
+};

@@ -1,25 +1,19 @@
 // ── AUTH ──────────────────────────────────────────────────
-// SHA-256 of the admin password (never store plaintext here).
-// To change: run  echo -n 'yourpassword' | shasum -a 256  and paste the hash below.
-const ADMIN_PW_HASH = 'b3d934cab5ca541af0d9aaf257c7af173fd6a0f4eb751c0c20886b5e78cbe165';
-
-async function sha256(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-(function () {
-  if (sessionStorage.getItem('admin_authed') === '1') {
-    document.getElementById('login-overlay').style.display = 'none';
-  }
-  document.getElementById('login-pw').focus();
-})();
+// Password is checked server-side (see /api/auth) — nothing
+// secret lives in this file.
+document.getElementById('login-pw').focus();
 
 async function submitLogin() {
-  const hash = await sha256(document.getElementById('login-pw').value);
-  if (hash === ADMIN_PW_HASH) {
-    sessionStorage.setItem('admin_authed', '1');
+  const pw = document.getElementById('login-pw').value;
+  const res = await fetch('/api/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: pw }),
+  });
+  if (res.ok) {
     document.getElementById('login-overlay').style.display = 'none';
+    document.getElementById('login-err').style.display = 'none';
+    initApp();
   } else {
     document.getElementById('login-err').style.display = 'block';
     document.getElementById('login-pw').value = '';
@@ -27,125 +21,48 @@ async function submitLogin() {
   }
 }
 
+// wraps fetch — re-shows the login overlay if the session expired mid-use
+async function api(path, opts = {}) {
+  const res = await fetch(path, opts);
+  if (res.status === 401) {
+    document.getElementById('login-overlay').style.display = 'flex';
+    throw new Error('Unauthorized');
+  }
+  return res;
+}
+
 // ── CONSTANTS ─────────────────────────────────────────────
 const ALL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june',
   'july', 'august', 'september', 'october', 'november', 'december'];
 const YEAR_RANGE = Array.from({ length: 44 }, (_, i) => String(1987 + i)); // 1987-2030
-const STORAGE_KEY = 'ognjen_portfolio';
-
-// ── DEFAULT DATA ──────────────────────────────────────────
-const DEFAULTS = {
-  yearOrder: ['2026', '2025', '2024'],
-  monthOrder: { '2026': [], '2025': ['january', 'march', 'april', 'july', 'october', 'november'], '2024': [] },
-  meta: {
-    '2025/january': { camera: 'Ricoh GRx III', location: 'Guča/Serbia' },
-  },
-  data: {
-    '2026': {},
-    '2025': {
-      january: [],
-      march: [], april: [], july: [], october: [], november: [],
-    },
-    '2024': {},
-  },
-};
-
-// ── INDEXEDDB ─────────────────────────────────────────────
-const IDB_NAME = 'ognjen_photos';
-const IDB_STORE = 'photos';
-let db = null;
-const srcCache = {}; // photo id → object URL
-
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = e => e.target.result.createObjectStore(IDB_STORE, { keyPath: 'id' });
-    req.onsuccess = e => resolve(e.target.result);
-    req.onerror = e => reject(e.target.error);
-  });
-}
-function idbPut(id, blob) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    tx.objectStore(IDB_STORE).put({ id, blob });
-    tx.oncomplete = resolve;
-    tx.onerror = e => reject(e.target.error);
-  });
-}
-function idbDelete(ids) {
-  if (!ids.length) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    const store = tx.objectStore(IDB_STORE);
-    ids.forEach(id => store.delete(id));
-    tx.oncomplete = resolve;
-    tx.onerror = e => reject(e.target.error);
-  });
-}
-function idbGetAll() {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, 'readonly');
-    const req = tx.objectStore(IDB_STORE).getAll();
-    req.onsuccess = e => resolve(e.target.result);
-    req.onerror = e => reject(e.target.error);
-  });
-}
-function dataURLtoBlob(dataURL) {
-  const [header, b64] = dataURL.split(',');
-  const mime = header.match(/:(.*?);/)[1];
-  const bytes = atob(b64);
-  const arr = new Uint8Array(bytes.length);
-  for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
-  return new Blob([arr], { type: mime });
-}
 
 // ── STATE ─────────────────────────────────────────────────
-let yearOrder, monthOrder, meta, data, hiddenMonths, currentYear, currentMonth;
-let nextId = 1;
+let yearOrder = [], monthOrder = {}, meta = {}, data = {}, hiddenMonths = {};
+let currentYear = null, currentMonth = null;
+let deletedUrls = [];  // photo URLs queued for server deletion until Save
 let sortableInstance = null;
 
-function loadState() {
+async function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      yearOrder = s.yearOrder;
-      monthOrder = s.monthOrder;
+    const res = await fetch('/api/manifest', { cache: 'no-store' });
+    if (res.ok) {
+      const s = await res.json();
+      yearOrder = s.yearOrder || [];
+      monthOrder = s.monthOrder || {};
       meta = s.meta || {};
-      data = s.data;
+      data = s.data || {};
       hiddenMonths = s.hiddenMonths || {};
-      nextId = s.nextId || 1;
-      currentYear = s.activeYear || yearOrder[0];
-      currentMonth = s.activeMonth || monthOrder[currentYear]?.[0] || null;
-      return;
     }
-  } catch (e) { /* fall through */ }
-  yearOrder = JSON.parse(JSON.stringify(DEFAULTS.yearOrder));
-  monthOrder = JSON.parse(JSON.stringify(DEFAULTS.monthOrder));
-  meta = JSON.parse(JSON.stringify(DEFAULTS.meta));
-  data = JSON.parse(JSON.stringify(DEFAULTS.data));
-  hiddenMonths = {};
-  nextId = 1;
-  currentYear = '2025';
-  currentMonth = 'january';
-}
-
-function persist() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      yearOrder, monthOrder, meta, data, hiddenMonths, nextId,
-      activeYear: currentYear, activeMonth: currentMonth,
-    }));
-  } catch (e) {
-    alert('Storage limit reached — large uploaded images may not persist. Consider using smaller files.');
-  }
+  } catch (e) { /* start empty */ }
+  currentYear = yearOrder[0] ?? null;
+  currentMonth = currentYear ? (monthOrder[currentYear]?.[0] ?? null) : null;
 }
 
 function getPhotos() { return data[currentYear]?.[currentMonth] ?? []; }
 function metaKey() { return `${currentYear}/${currentMonth}`; }
 function getMeta() {
   const k = metaKey();
-  if (!meta[k]) meta[k] = { camera: '', location: '' };
+  if (!meta[k]) meta[k] = { camera: 'Ricoh GR IIIx', location: '' };
   return meta[k];
 }
 
@@ -275,7 +192,7 @@ function renderMain() {
   const photos = getPhotos();
 
   document.getElementById('main-title').textContent =
-    currentMonth ? `${currentYear} - ${currentMonth}` : currentYear;
+    currentMonth ? `${currentYear} - ${currentMonth}` : (currentYear || '—');
   document.getElementById('main-count').textContent =
     currentMonth ? `${photos.length} photo${photos.length !== 1 ? 's' : ''}` : '';
 
@@ -314,7 +231,7 @@ function renderMain() {
       <div class="drag-handle">
         <i data-lucide="grip-vertical" style="width:20px;height:20px;"></i>
       </div>
-      <img class="photo-thumb" src="${srcCache[photo.id] || ''}" alt="${photo.name}" />
+      <img class="photo-thumb" src="${photo.url || ''}" alt="${photo.name}" />
       <div class="photo-meta has-scale-field">
         <div class="photo-field">
           <span class="photo-field-label">Image name</span>
@@ -327,22 +244,22 @@ function renderMain() {
         <div class="photo-field" style="align-items: center;">
           <span class="photo-field-label">Size scale</span>
           <div class="photo-scale-control">
-            <button type="button" class="photo-scale-btn" onclick="changeScale(${photo.id}, -10)">− 10%</button>
+            <button type="button" class="photo-scale-btn" onclick="changeScale('${photo.id}', -10)">− 10%</button>
             <div class="photo-scale-info">
               <span class="photo-scale-percent">${photo.scale || 100}%</span>
             </div>
-            <button type="button" class="photo-scale-btn" onclick="changeScale(${photo.id}, 10)">+ 10%</button>
+            <button type="button" class="photo-scale-btn" onclick="changeScale('${photo.id}', 10)">+ 10%</button>
           </div>
         </div>
       </div>
       <div class="photo-actions">
-        <button class="btn-hide${photo.hidden ? ' is-hidden' : ''}" onclick="toggleHide(${photo.id})">
+        <button class="btn-hide${photo.hidden ? ' is-hidden' : ''}" onclick="toggleHide('${photo.id}')">
           ${photo.hidden ? 'Show photo' : 'Hide photo'}
         </button>
-        <button class="${stackClass}" onclick="toggleStack(${photo.id})" title="${stackTitle}" ${stackDisabled}>
+        <button class="${stackClass}" onclick="toggleStack('${photo.id}')" title="${stackTitle}" ${stackDisabled}>
           <i data-lucide="${stackIcon}" style="width:20px;height:20px;"></i>
         </button>
-        <button class="btn-delete" onclick="deletePhoto(${photo.id})">
+        <button class="btn-delete" onclick="deletePhoto('${photo.id}')">
           <i data-lucide="trash-2" style="width:20px;height:20px;"></i>
         </button>
       </div>
@@ -398,8 +315,7 @@ function deletePhoto(id) {
   showConfirm(`Delete "${photo.name}"?`, () => {
     const i = photos.findIndex(p => p.id === id);
     if (i !== -1) photos.splice(i, 1);
-    idbDelete([id]);
-    if (srcCache[id]) { URL.revokeObjectURL(srcCache[id]); delete srcCache[id]; }
+    if (photo.url) deletedUrls.push(photo.url);
     markDirty();
     renderMain();
   });
@@ -413,12 +329,11 @@ function deleteMonth(year, month) {
     : `Delete "${month} ${year}"?`;
 
   showConfirm(msg, () => {
-    const ids = (data[year]?.[month] || []).map(p => p.id);
+    const urls = (data[year]?.[month] || []).map(p => p.url).filter(Boolean);
+    deletedUrls.push(...urls);
     monthOrder[year] = (monthOrder[year] || []).filter(m => m !== month);
     if (data[year]) delete data[year][month];
     delete meta[`${year}/${month}`];
-    idbDelete(ids);
-    ids.forEach(id => { if (srcCache[id]) { URL.revokeObjectURL(srcCache[id]); delete srcCache[id]; } });
 
     if (currentYear === year && currentMonth === month) {
       currentMonth = monthOrder[year]?.[0] ?? null;
@@ -458,13 +373,12 @@ function deleteYear(year) {
       : `Delete ${year}?`;
 
   showConfirm(msg, () => {
-    const ids = months.flatMap(m => (data[year]?.[m] || []).map(p => p.id));
+    const urls = months.flatMap(m => (data[year]?.[m] || []).map(p => p.url).filter(Boolean));
+    deletedUrls.push(...urls);
     yearOrder = yearOrder.filter(y => y !== year);
     delete monthOrder[year];
     delete data[year];
     Object.keys(meta).forEach(k => { if (k.startsWith(`${year}/`)) delete meta[k]; });
-    idbDelete(ids);
-    ids.forEach(id => { if (srcCache[id]) { URL.revokeObjectURL(srcCache[id]); delete srcCache[id]; } });
 
     if (currentYear === year) {
       currentYear = yearOrder[0] ?? null;
@@ -478,24 +392,46 @@ function deleteYear(year) {
 }
 
 // ── SAVE ──────────────────────────────────────────────────
-function saveChanges() {
-  persist();
-  document.getElementById('btn-save').classList.remove('active');
+async function saveChanges() {
   const btn = document.getElementById('btn-save');
-  btn.textContent = 'Saved ✓';
-  document.getElementById('save-status').textContent = '';
-  setTimeout(() => { btn.textContent = 'Save changes'; }, 1400);
+  btn.textContent = 'Saving…';
+  try {
+    if (deletedUrls.length) {
+      await api('/api/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ urls: deletedUrls }),
+      });
+      deletedUrls = [];
+    }
+    const res = await api('/api/manifest', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ yearOrder, monthOrder, meta, data, hiddenMonths }),
+    });
+    if (!res.ok) throw new Error('Save failed');
+    btn.classList.remove('active');
+    btn.textContent = 'Saved ✓';
+    document.getElementById('save-status').textContent = '';
+    setTimeout(() => { btn.textContent = 'Save changes'; }, 1400);
+  } catch (e) {
+    btn.textContent = 'Save changes';
+    document.getElementById('save-status').textContent = 'save failed — try again';
+  }
 }
 
 // ── UPLOAD ────────────────────────────────────────────────
-function openUpload() { document.getElementById('upload-overlay').classList.add('open'); }
+function openUpload() {
+  if (!currentMonth) { alert('Create or select a gallery (year/month) first.'); return; }
+  document.getElementById('upload-overlay').classList.add('open');
+}
 function closeUpload() {
   document.getElementById('upload-overlay').classList.remove('open');
   document.getElementById('file-input').value = '';
 }
 
 async function handleFiles(files) {
-  if (!files.length) return;
+  if (!files.length || !currentMonth) return;
   const today = new Date();
   const dateStr = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}.`;
   const photos = getPhotos();
@@ -519,10 +455,19 @@ async function handleFiles(files) {
     try {
       const { blob, w, h } = await readFile(fileArr[i]);
       if (!blob) throw new Error('encode failed');
-      const id = nextId++;
-      await idbPut(id, blob);
-      srcCache[id] = URL.createObjectURL(blob);
-      photos.push({ id, name: fileArr[i].name, date: dateStr, hidden: false, w, h });
+      const qs = `year=${encodeURIComponent(currentYear)}&month=${encodeURIComponent(currentMonth)}&name=${encodeURIComponent(fileArr[i].name)}`;
+      const res = await api(`/api/upload?${qs}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: blob,
+      });
+      if (!res.ok) {
+        let msg = `server error ${res.status}`;
+        try { const j = await res.json(); if (j.error) msg = `${res.status}: ${j.error}`; } catch {}
+        throw new Error(msg);
+      }
+      const { id, url } = await res.json();
+      photos.push({ id, url, name: fileArr[i].name, date: dateStr, hidden: false, w, h, scale: 100 });
       markDirty();
     } catch (e) {
       failed++;
@@ -563,7 +508,7 @@ function readFile(file) {
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
         canvas.toBlob(blob => resolve({ blob, w, h }), 'image/webp', WEBP_QUALITY);
       };
-      img.onerror = () => resolve({ blob: file, w: null, h: null });
+      img.onerror = () => resolve({ blob: null, w: null, h: null });
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
@@ -725,51 +670,18 @@ function toggleStack(id) {
 
 // ── INIT ──────────────────────────────────────────────────
 async function initApp() {
-  db = await openDB();
-  loadState();
-
-  // migrate any legacy base64/localhost src values → IDB blobs
-  let migrated = false;
-  for (const yearData of Object.values(data)) {
-    for (const photos of Object.values(yearData)) {
-      if (!Array.isArray(photos)) continue;
-      // remove localhost demo photos (they never had valid blobs)
-      const bad = photos.filter(p => p.src?.startsWith('http://localhost'));
-      bad.forEach(p => photos.splice(photos.indexOf(p), 1));
-      if (bad.length) migrated = true;
-      // convert remaining base64 srcs to IDB blobs
-      for (const photo of photos) {
-        if (photo.src?.startsWith('data:')) {
-          try {
-            const blob = dataURLtoBlob(photo.src);
-            await idbPut(photo.id, blob);
-            srcCache[photo.id] = URL.createObjectURL(blob);
-          } catch (e) { /* skip if conversion fails */ }
-          delete photo.src;
-          migrated = true;
-        }
-      }
-    }
-  }
-
-  // ensure nextId is above any existing photo id
-  let maxId = 0;
-  Object.values(data).forEach(yd => Object.values(yd).forEach(photos => {
-    if (Array.isArray(photos)) photos.forEach(p => { if (p.id > maxId) maxId = p.id; });
-  }));
-  if (maxId >= nextId) nextId = maxId + 1;
-
-  if (migrated) persist();
-
-  // populate srcCache from IDB for photos not yet cached
-  const entries = await idbGetAll();
-  entries.forEach(({ id, blob }) => {
-    if (!srcCache[id]) srcCache[id] = URL.createObjectURL(blob);
-  });
-
+  await loadState();
   renderSidebar();
   renderMain();
   lucide.createIcons({ attrs: { 'stroke-width': 1.5 } });
 }
 
-initApp().catch(err => console.error('Admin init failed:', err));
+(async function boot() {
+  const res = await fetch('/api/auth').then(r => r.json()).catch(() => ({ authed: false }));
+  if (res.authed) {
+    document.getElementById('login-overlay').style.display = 'none';
+    initApp();
+  } else {
+    document.getElementById('login-pw').focus();
+  }
+})();
