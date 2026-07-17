@@ -25,6 +25,20 @@ async function readManifest() {
 }
 
 async function writeManifest(manifest) {
+  // keep last 5 backups before overwriting
+  const { blobs: existing } = await list({ prefix: 'backups/manifest-', token: process.env.BLOB_READ_WRITE_TOKEN });
+  const sorted = existing.sort((a, b) => a.uploadedAt > b.uploadedAt ? 1 : -1);
+  if (sorted.length >= 5) {
+    const { del } = require('@vercel/blob');
+    await del(sorted[0].url, { token: process.env.BLOB_READ_WRITE_TOKEN });
+  }
+  const ts = new Date().toISOString().replace(/[:.]/g, '-');
+  await put(`backups/manifest-${ts}.json`, JSON.stringify(manifest), {
+    access: 'public',
+    contentType: 'application/json',
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+    addRandomSuffix: false,
+  });
   await put(MANIFEST_KEY, JSON.stringify(manifest), {
     access: 'public',
     contentType: 'application/json',
@@ -37,6 +51,13 @@ async function writeManifest(manifest) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
+  if (req.method === 'GET' && req.query.backups === '1') {
+    if (!isAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+    const { blobs } = await list({ prefix: 'backups/manifest-', token: process.env.BLOB_READ_WRITE_TOKEN });
+    const sorted = blobs.sort((a, b) => a.uploadedAt < b.uploadedAt ? 1 : -1);
+    return res.status(200).json(sorted.map(b => ({ url: b.url, uploadedAt: b.uploadedAt })));
+  }
+
   if (req.method === 'GET') {
     return res.status(200).json(await readManifest());
   }
@@ -45,6 +66,22 @@ module.exports = async function handler(req, res) {
     if (!isAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
 
     const body = req.body || {};
+
+    if (body.restoreUrl) {
+      try {
+        const r = await fetch(body.restoreUrl, { cache: 'no-store' });
+        if (!r.ok) return res.status(400).json({ error: 'Could not fetch backup' });
+        const manifest = await r.json();
+        await put(MANIFEST_KEY, JSON.stringify(manifest), {
+          access: 'public', contentType: 'application/json',
+          token: process.env.BLOB_READ_WRITE_TOKEN,
+          addRandomSuffix: false, allowOverwrite: true,
+        });
+        return res.status(200).json({ ok: true });
+      } catch (e) {
+        return res.status(500).json({ error: e.message });
+      }
+    }
     const manifest = { ...EMPTY_MANIFEST };
     manifest.yearOrder = Array.isArray(body.yearOrder) ? body.yearOrder.map(String) : [];
     manifest.hiddenMonths = (body.hiddenMonths && typeof body.hiddenMonths === 'object') ? body.hiddenMonths : {};
