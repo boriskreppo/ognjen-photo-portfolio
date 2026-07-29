@@ -4,6 +4,9 @@ const { isAuthed } = require('./auth');
 
 const MANIFEST_KEY = 'manifest.json';
 
+const ALL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june',
+  'july', 'august', 'september', 'october', 'november', 'december'];
+
 const EMPTY_MANIFEST = {
   yearOrder: [],
   monthOrder: {},
@@ -91,6 +94,7 @@ module.exports = async function handler(req, res) {
 
     for (const year of manifest.yearOrder) {
       const months = Array.isArray(body.monthOrder?.[year]) ? body.monthOrder[year].map(String) : [];
+      months.sort((a, b) => ALL_MONTHS.indexOf(a) - ALL_MONTHS.indexOf(b));
       manifest.monthOrder[year] = months;
       manifest.data[year] = {};
       for (const month of months) {

@@ -12,6 +12,8 @@ const { EMPTY_MANIFEST, readManifest, writeManifest, savePhoto, deletePhoto, UPL
 
 const PORT = process.env.PORT || 3000;
 const MAX_UPLOAD = 8 * 1024 * 1024; // 8MB — photos arrive pre-compressed as webp
+const ALL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june',
+  'july', 'august', 'september', 'october', 'november', 'december'];
 
 const app = express();
 app.disable('x-powered-by');
@@ -59,6 +61,7 @@ app.put('/api/manifest', requireAuth, async (req, res) => {
   manifest.data = {};
   for (const year of manifest.yearOrder) {
     const months = Array.isArray(body.monthOrder?.[year]) ? body.monthOrder[year].map(String) : [];
+    months.sort((a, b) => ALL_MONTHS.indexOf(a) - ALL_MONTHS.indexOf(b));
     manifest.monthOrder[year] = months;
     manifest.data[year] = {};
     for (const month of months) {
