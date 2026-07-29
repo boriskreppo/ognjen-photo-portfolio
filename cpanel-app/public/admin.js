@@ -626,7 +626,10 @@ function confirmNewMonth() {
     monthOrder[year] = [];
     data[year] = {};
   }
-  monthOrder[year].push(month);
+  const insertAt = ALL_MONTHS.indexOf(month);
+  const pos = monthOrder[year].findIndex(m => ALL_MONTHS.indexOf(m) > insertAt);
+  if (pos === -1) monthOrder[year].push(month);
+  else monthOrder[year].splice(pos, 0, month);
   if (!data[year]) data[year] = {};
   data[year][month] = [];
 
