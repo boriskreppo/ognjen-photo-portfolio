@@ -63,7 +63,7 @@ gallery.addEventListener('wheel', e => {
     portfolio = await res.json();
   } catch (e) { return; }
 
-  const { yearOrder, monthOrder, meta, data, hiddenMonths = {} } = portfolio;
+  const { yearOrder, monthOrder, meta, data, hiddenMonths = {}, highlight = null } = portfolio;
   if (!yearOrder || !yearOrder.length || !data) return;
 
   // visible months = not hidden AND has at least one non-hidden photo
@@ -77,13 +77,19 @@ gallery.addEventListener('wheel', e => {
   const visibleYears = yearOrder.filter(y => visibleMonths(y).length > 0);
   if (!visibleYears.length) return;
 
+  // admin-picked default gallery, if still valid and visible
+  const highlightValid = (highlight && visibleYears.includes(highlight.year) && visibleMonths(highlight.year).includes(highlight.month))
+    ? highlight : null;
+
   // deep link from URL (?year=2025&month=march) takes priority over the default
   const urlParams = new URLSearchParams(window.location.search);
   const urlYear = urlParams.get('year');
   const urlMonth = urlParams.get('month');
 
-  let selYear = (visibleYears.includes(urlYear) ? urlYear : null) ?? visibleYears[0];
-  let selMonth = (visibleMonths(selYear).includes(urlMonth) ? urlMonth : null) ?? visibleMonths(selYear)[0] ?? null;
+  let selYear = (visibleYears.includes(urlYear) ? urlYear : null) ?? highlightValid?.year ?? visibleYears[0];
+  let selMonth = (visibleMonths(selYear).includes(urlMonth) ? urlMonth : null)
+    ?? (selYear === highlightValid?.year ? highlightValid.month : null)
+    ?? visibleMonths(selYear)[0] ?? null;
   let monthsExpanded = false;
 
   // keep the URL in sync with the selected year/month so it can be shared/bookmarked

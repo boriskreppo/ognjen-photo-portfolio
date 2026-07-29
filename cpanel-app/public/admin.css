@@ -181,6 +181,36 @@ i[data-lucide] {
   opacity: 0.4;
 }
 
+.month-highlight {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity 0.1s;
+}
+
+.month-item:hover .month-highlight {
+  opacity: 0.5;
+}
+
+.month-highlight:hover {
+  opacity: 1 !important;
+}
+
+.month-highlight.is-highlighted {
+  opacity: 1;
+  color: #f5a623;
+}
+
+.month-highlight.is-highlighted svg {
+  fill: #f5a623;
+}
+
 .month-hide {
   background: none;
   border: none;

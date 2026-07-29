@@ -16,6 +16,7 @@ const EMPTY_MANIFEST = {
   meta: {},
   data: {},
   hiddenMonths: {},
+  highlight: null,
 };
 
 async function readManifest() {

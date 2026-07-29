@@ -80,6 +80,10 @@ app.put('/api/manifest', requireAuth, async (req, res) => {
     }
   }
 
+  manifest.highlight = (body.highlight && manifest.monthOrder[String(body.highlight.year)]?.includes(String(body.highlight.month)))
+    ? { year: String(body.highlight.year), month: String(body.highlight.month) }
+    : null;
+
   await writeManifest(manifest);
   res.json({ ok: true });
 });

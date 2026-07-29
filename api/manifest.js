@@ -13,6 +13,7 @@ const EMPTY_MANIFEST = {
   meta: {},
   data: {},
   hiddenMonths: {},
+  highlight: null,
 };
 
 async function readManifest() {
@@ -112,6 +113,10 @@ module.exports = async function handler(req, res) {
         })).filter(p => p.id && p.url);
       }
     }
+
+    manifest.highlight = (body.highlight && manifest.monthOrder[String(body.highlight.year)]?.includes(String(body.highlight.month)))
+      ? { year: String(body.highlight.year), month: String(body.highlight.month) }
+      : null;
 
     try {
       await writeManifest(manifest);

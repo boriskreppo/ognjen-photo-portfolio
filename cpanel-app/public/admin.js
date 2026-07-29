@@ -38,6 +38,7 @@ const YEAR_RANGE = Array.from({ length: 44 }, (_, i) => String(1987 + i)); // 19
 
 // ── STATE ─────────────────────────────────────────────────
 let yearOrder = [], monthOrder = {}, meta = {}, data = {}, hiddenMonths = {};
+let highlight = null; // { year, month } — the gallery shown by default when the site loads
 let currentYear = null, currentMonth = null;
 let deletedUrls = [];  // photo URLs queued for server deletion until Save
 let sortableInstance = null;
@@ -52,6 +53,7 @@ async function loadState() {
       meta = s.meta || {};
       data = s.data || {};
       hiddenMonths = s.hiddenMonths || {};
+      highlight = s.highlight || null;
     }
   } catch (e) { /* start empty */ }
   currentYear = yearOrder[0] ?? null;
@@ -161,6 +163,13 @@ function renderSidebar() {
           renderMain();
         };
 
+        const isHighlighted = highlight?.year === year && highlight?.month === month;
+        const highlightBtn = document.createElement('button');
+        highlightBtn.className = 'month-highlight' + (isHighlighted ? ' is-highlighted' : '');
+        highlightBtn.title = isHighlighted ? `Unset as default gallery` : `Show ${month} by default when the site loads`;
+        highlightBtn.innerHTML = `<i data-lucide="star" style="width:18px;height:18px;"></i>`;
+        highlightBtn.onclick = (e) => { e.stopPropagation(); toggleHighlightMonth(year, month); };
+
         const hideBtn = document.createElement('button');
         hideBtn.className = 'month-hide' + (isHidden ? ' is-hidden' : '');
         hideBtn.title = isHidden ? `Show ${month}` : `Hide ${month}`;
@@ -174,6 +183,7 @@ function renderSidebar() {
         delBtn.onclick = (e) => { e.stopPropagation(); deleteMonth(year, month); };
 
         li.appendChild(nameEl);
+        li.appendChild(highlightBtn);
         li.appendChild(hideBtn);
         li.appendChild(delBtn);
         ul.appendChild(li);
@@ -334,6 +344,7 @@ function deleteMonth(year, month) {
     monthOrder[year] = (monthOrder[year] || []).filter(m => m !== month);
     if (data[year]) delete data[year][month];
     delete meta[`${year}/${month}`];
+    if (highlight?.year === year && highlight?.month === month) highlight = null;
 
     if (currentYear === year && currentMonth === month) {
       currentMonth = monthOrder[year]?.[0] ?? null;
@@ -348,6 +359,14 @@ function deleteMonth(year, month) {
     renderSidebar();
     renderMain();
   });
+}
+
+// ── MONTH HIGHLIGHT (default gallery on site load) ───────
+function toggleHighlightMonth(year, month) {
+  const isHighlighted = highlight?.year === year && highlight?.month === month;
+  highlight = isHighlighted ? null : { year, month };
+  markDirty();
+  renderSidebar();
 }
 
 // ── MONTH HIDE ────────────────────────────────────────────
@@ -379,6 +398,7 @@ function deleteYear(year) {
     delete monthOrder[year];
     delete data[year];
     Object.keys(meta).forEach(k => { if (k.startsWith(`${year}/`)) delete meta[k]; });
+    if (highlight?.year === year) highlight = null;
 
     if (currentYear === year) {
       currentYear = yearOrder[0] ?? null;
@@ -407,7 +427,7 @@ async function saveChanges() {
     const res = await api('/api/manifest', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ yearOrder, monthOrder, meta, data, hiddenMonths }),
+      body: JSON.stringify({ yearOrder, monthOrder, meta, data, hiddenMonths, highlight }),
     });
     if (!res.ok) throw new Error('Save failed');
     btn.classList.remove('active');
