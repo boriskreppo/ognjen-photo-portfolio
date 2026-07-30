@@ -165,6 +165,8 @@ gallery.addEventListener('wheel', e => {
   function renderGallery() {
     targetX = 0;
     gallery.scrollLeft = 0;
+    if (lenis) lenis.scrollTo(0, { immediate: true });
+    else window.scrollTo(0, 0);
 
     const photos = selMonth
       ? (data[selYear]?.[selMonth] || []).filter(p => !p.hidden)
