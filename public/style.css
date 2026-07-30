@@ -175,17 +175,19 @@ footer a:hover {
     top: 0;
     z-index: 10;
     background: var(--bg);
-    padding-top: 24px;
-    padding-bottom: 18px;
+    padding: 24px 0 18px;
   }
 
   .years {
     font-size: 20px;
+    margin-top: 8px;
     margin-bottom: 12px;
+    padding: 0 var(--pad);
   }
 
   .months {
     gap: 16px;
+    padding: 0 var(--pad);
   }
 
   .months li {
