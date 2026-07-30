@@ -51,6 +51,11 @@ header {
   list-style: none;
   overflow-x: auto;
   scrollbar-width: none;
+  cursor: grab;
+}
+
+.months.dragging {
+  cursor: grabbing;
 }
 
 .months::-webkit-scrollbar {
@@ -122,6 +127,8 @@ header {
   width: 100%;
   height: auto;
   display: block;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 /* Two images stacked vertically, sharing the same width as a single item */
@@ -193,6 +200,7 @@ footer a:hover {
   .months {
     gap: 16px;
     padding: 0 var(--pad);
+    cursor: auto;
   }
 
   .months li {

@@ -5,6 +5,7 @@ document.addEventListener('keydown', e => {
 });
 
 const gallery = document.querySelector('.gallery');
+const monthsEl = document.querySelector('.months');
 
 // ── Mobile: Lenis smooth vertical scroll ──────────────
 let lenis = null;
@@ -50,34 +51,44 @@ gallery.addEventListener('wheel', e => {
   if (!scrollTicking) { scrollTicking = true; requestAnimationFrame(stepScroll); }
 }, { passive: false });
 
-// ── Desktop: click-and-drag gallery scroll ────────────
-let isDragging = false;
-let dragStartX = 0;
-let dragStartScroll = 0;
+// ── Desktop: click-and-drag scroll (gallery + months nav) ──
+function makeDragScrollable(el, onDrag) {
+  let isDragging = false, startX = 0, startScroll = 0, moved = false;
 
-gallery.addEventListener('mousedown', e => {
-  if (window.innerWidth <= 768) return;
-  isDragging = true;
-  dragStartX = e.pageX;
-  dragStartScroll = gallery.scrollLeft;
-  gallery.classList.add('dragging');
-});
+  el.addEventListener('mousedown', e => {
+    if (window.innerWidth <= 768) return;
+    isDragging = true;
+    moved = false;
+    startX = e.pageX;
+    startScroll = el.scrollLeft;
+    el.classList.add('dragging');
+  });
 
-window.addEventListener('mousemove', e => {
-  if (!isDragging) return;
-  const next = Math.max(0,
-    Math.min(gallery.scrollWidth - gallery.clientWidth, dragStartScroll - (e.pageX - dragStartX)));
-  gallery.scrollLeft = next;
-  targetX = next;
-});
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    const dx = e.pageX - startX;
+    if (Math.abs(dx) > 3) moved = true;
+    const next = Math.max(0, Math.min(el.scrollWidth - el.clientWidth, startScroll - dx));
+    el.scrollLeft = next;
+    if (onDrag) onDrag(next);
+  });
 
-window.addEventListener('mouseup', () => {
-  if (!isDragging) return;
-  isDragging = false;
-  gallery.classList.remove('dragging');
-});
+  window.addEventListener('mouseup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    el.classList.remove('dragging');
+  });
 
-gallery.addEventListener('dragstart', e => e.preventDefault());
+  // a real drag shouldn't also fire a click on whatever's under the cursor
+  el.addEventListener('click', e => {
+    if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
+  }, true);
+
+  el.addEventListener('dragstart', e => e.preventDefault());
+}
+
+makeDragScrollable(gallery, next => { targetX = next; });
+makeDragScrollable(monthsEl);
 
 // ── CMS SYNC ──────────────────────────────────────────────
 // Reads from the /api/manifest endpoint (server-side JSON file),
@@ -158,7 +169,6 @@ gallery.addEventListener('dragstart', e => e.preventDefault());
       yearsEl.appendChild(span);
     });
 
-    const monthsEl = document.querySelector('.months');
     monthsEl.innerHTML = '';
     const allMonths = visibleMonths(selYear);
     const LIMIT = 6;
@@ -232,6 +242,7 @@ gallery.addEventListener('dragstart', e => e.preventDefault());
           const img = document.createElement('img');
           img.src = p.url || '';
           img.alt = '';
+          img.draggable = false;
           sizeImg(img, p);
           item.appendChild(img);
           pair.appendChild(item);
@@ -246,6 +257,7 @@ gallery.addEventListener('dragstart', e => e.preventDefault());
         const img = document.createElement('img');
         img.src = photo.url || '';
         img.alt = '';
+        img.draggable = false;
         sizeImg(img, photo);
         item.appendChild(img);
         gallery.appendChild(item);
