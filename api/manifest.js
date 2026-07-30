@@ -3,6 +3,9 @@ const { put, list } = require('@vercel/blob');
 const { isAuthed } = require('./auth');
 
 const MANIFEST_KEY = 'manifest.json';
+// deterministic (addRandomSuffix: false) — fetch it directly instead of
+// burning a `list` call (an "advanced operation") on every page load
+const BLOB_HOST = `${(process.env.BLOB_STORE_ID || '').replace(/^store_/, '').toLowerCase()}.public.blob.vercel-storage.com`;
 
 const ALL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june',
   'july', 'august', 'september', 'october', 'november', 'december'];
@@ -18,9 +21,7 @@ const EMPTY_MANIFEST = {
 
 async function readManifest() {
   try {
-    const { blobs } = await list({ prefix: MANIFEST_KEY, token: process.env.BLOB_READ_WRITE_TOKEN });
-    if (!blobs.length) return { ...EMPTY_MANIFEST };
-    const res = await fetch(blobs[0].url, { cache: 'no-store' });
+    const res = await fetch(`https://${BLOB_HOST}/${MANIFEST_KEY}`, { cache: 'no-store' });
     if (!res.ok) return { ...EMPTY_MANIFEST };
     return await res.json();
   } catch {

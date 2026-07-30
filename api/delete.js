@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
   if (!Array.isArray(urls)) return res.status(400).json({ error: 'urls must be an array' });
 
   // Filter to only blob URLs belonging to this store
-  const storeId = process.env.BLOB_STORE_ID;
+  const storeId = (process.env.BLOB_STORE_ID || '').replace(/^store_/, '').toLowerCase();
   const safe = urls
     .map(u => String(u))
     .filter(u => u.includes(`${storeId}.public.blob.vercel-storage.com`));
