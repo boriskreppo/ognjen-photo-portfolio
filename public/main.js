@@ -50,6 +50,35 @@ gallery.addEventListener('wheel', e => {
   if (!scrollTicking) { scrollTicking = true; requestAnimationFrame(stepScroll); }
 }, { passive: false });
 
+// ── Desktop: click-and-drag gallery scroll ────────────
+let isDragging = false;
+let dragStartX = 0;
+let dragStartScroll = 0;
+
+gallery.addEventListener('mousedown', e => {
+  if (window.innerWidth <= 768) return;
+  isDragging = true;
+  dragStartX = e.pageX;
+  dragStartScroll = gallery.scrollLeft;
+  gallery.classList.add('dragging');
+});
+
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const next = Math.max(0,
+    Math.min(gallery.scrollWidth - gallery.clientWidth, dragStartScroll - (e.pageX - dragStartX)));
+  gallery.scrollLeft = next;
+  targetX = next;
+});
+
+window.addEventListener('mouseup', () => {
+  if (!isDragging) return;
+  isDragging = false;
+  gallery.classList.remove('dragging');
+});
+
+gallery.addEventListener('dragstart', e => e.preventDefault());
+
 // ── CMS SYNC ──────────────────────────────────────────────
 // Reads from the /api/manifest endpoint (server-side JSON file),
 // which admin.html writes to via PUT. If data exists the nav and
@@ -133,7 +162,8 @@ gallery.addEventListener('wheel', e => {
     monthsEl.innerHTML = '';
     const allMonths = visibleMonths(selYear);
     const LIMIT = 6;
-    const showAll = monthsExpanded || allMonths.length <= LIMIT;
+    // mobile already scrolls horizontally, so there's no need to truncate
+    const showAll = monthsExpanded || allMonths.length <= LIMIT || window.innerWidth <= 768;
     const toShow = showAll ? allMonths : allMonths.slice(0, LIMIT);
 
     toShow.forEach(month => {
@@ -230,4 +260,11 @@ gallery.addEventListener('wheel', e => {
   renderFooter();
   targetX = 0;
   initLenis();
+
+  // re-check the mobile month-truncation cutoff if the viewport crosses it
+  let wasMobile = window.innerWidth <= 768;
+  window.addEventListener('resize', () => {
+    const isMobile = window.innerWidth <= 768;
+    if (isMobile !== wasMobile) { wasMobile = isMobile; renderNav(); }
+  });
 })();

@@ -98,6 +98,11 @@ header {
   gap: 10vw;
   /* matches Matija's site — 200px on 1920 */
   padding: 10px var(--pad);
+  cursor: grab;
+}
+
+.gallery.dragging {
+  cursor: grabbing;
 }
 
 .gallery::-webkit-scrollbar {
@@ -207,6 +212,7 @@ footer a:hover {
     flex-direction: column;
     padding: 0 var(--pad);
     gap: 24px;
+    cursor: auto;
   }
 
   .gallery-item {
