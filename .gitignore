@@ -5,3 +5,4 @@
 node_modules
 cpanel-app/uploads/
 cpanel-app/data/
+scripts/orphaned-backup/

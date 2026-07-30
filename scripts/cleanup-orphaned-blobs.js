@@ -10,6 +10,10 @@
 //     treated as active, not just the current manifest.
 //  3. Skips any blob uploaded in the last 24h, in case it's sitting in an
 //     open admin tab that hasn't been saved yet.
+//  4. Before deleting anything, downloads a local copy of every candidate
+//     into scripts/orphaned-backup/<timestamp>/ — Blob storage has no
+//     trash/versioning, so this is the only real undo if something here
+//     turns out to be wrong.
 //
 // Usage:
 //   node scripts/cleanup-orphaned-blobs.js          (dry run — lists only)
@@ -93,6 +97,18 @@ function referencedUrls(manifest) {
     return;
   }
 
+  const backupDir = path.join(__dirname, 'orphaned-backup', new Date().toISOString().replace(/[:.]/g, '-'));
+  fs.mkdirSync(backupDir, { recursive: true });
+  console.log(`\nBacking up ${orphaned.length} files to ${backupDir} before deleting...`);
+  for (const b of orphaned) {
+    const r = await fetch(b.url);
+    if (!r.ok) throw new Error(`Backup failed for ${b.pathname} (HTTP ${r.status}) — aborting, nothing deleted yet`);
+    const buf = Buffer.from(await r.arrayBuffer());
+    fs.writeFileSync(path.join(backupDir, path.basename(b.pathname)), buf);
+  }
+  console.log('Backup complete.');
+
   await del(orphaned.map(b => b.url), { token });
   console.log(`Deleted ${orphaned.length} orphaned blobs (${(totalSize / 1024 / 1024).toFixed(2)} MB freed).`);
+  console.log(`Local copies kept at: ${backupDir}`);
 })();
