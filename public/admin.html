@@ -43,6 +43,10 @@
   <!-- ── RIGHT COLUMN ─────────────────────────────────────── -->
   <div class="right-col">
     <div class="right-top">
+      <button class="btn btn-ghost" onclick="openBackups()">
+        <i data-lucide="history" style="width:18px;height:18px;"></i>
+        Backups
+      </button>
       <button class="btn btn-primary" onclick="openUpload()">
         <i data-lucide="plus" style="width:18px;height:18px;"></i>
         Add photo
@@ -140,13 +144,25 @@
     </div>
   </div>
 
+  <!-- ── BACKUPS MODAL ─────────────────────────────────────── -->
+  <div class="overlay" id="backups-overlay" onclick="if(event.target===this)closeBackups()">
+    <div class="modal" style="width:480px;">
+      <h2>Restore backup</h2>
+      <p class="modal-hint">Restoring overwrites the current gallery with an older saved version.</p>
+      <div class="backups-list" id="backups-list"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeBackups()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ── CONFIRM MODAL ─────────────────────────────────────── -->
   <div class="overlay" id="confirm-overlay" onclick="if(event.target===this)closeConfirm()">
     <div class="modal" style="width:400px;gap:24px;">
       <p class="confirm-message" id="confirm-message"></p>
       <div class="modal-actions">
         <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
-        <button class="btn btn-danger" onclick="executeConfirm()">Delete</button>
+        <button class="btn btn-danger" id="confirm-btn" onclick="executeConfirm()">Delete</button>
       </div>
     </div>
   </div>

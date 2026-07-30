@@ -82,8 +82,9 @@ window.addEventListener('beforeunload', e => {
 
 // ── CONFIRM DIALOG ────────────────────────────────────────
 let _confirmCb = null;
-function showConfirm(message, onConfirm) {
+function showConfirm(message, onConfirm, confirmLabel = 'Delete') {
   document.getElementById('confirm-message').textContent = message;
+  document.getElementById('confirm-btn').textContent = confirmLabel;
   document.getElementById('confirm-overlay').classList.add('open');
   _confirmCb = onConfirm;
 }
@@ -438,6 +439,77 @@ async function saveChanges() {
     btn.textContent = 'Save changes';
     document.getElementById('save-status').textContent = 'save failed — try again';
   }
+}
+
+// ── BACKUPS / RESTORE ─────────────────────────────────────
+async function openBackups() {
+  const list = document.getElementById('backups-list');
+  list.innerHTML = '<p class="backups-empty">Loading…</p>';
+  document.getElementById('backups-overlay').classList.add('open');
+  try {
+    const res = await api('/api/manifest?backups=1');
+    const backups = await res.json();
+    renderBackups(backups);
+  } catch (e) {
+    list.innerHTML = '<p class="backups-empty">Failed to load backups.</p>';
+  }
+}
+
+function closeBackups() {
+  document.getElementById('backups-overlay').classList.remove('open');
+}
+
+function renderBackups(backups) {
+  const list = document.getElementById('backups-list');
+  list.innerHTML = '';
+  if (!backups.length) {
+    list.innerHTML = '<p class="backups-empty">No backups yet — they\'re created automatically every time you save.</p>';
+    return;
+  }
+  backups.forEach(b => {
+    const label = new Date(b.uploadedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+    const row = document.createElement('div');
+    row.className = 'backup-row';
+
+    const dateEl = document.createElement('span');
+    dateEl.className = 'backup-date';
+    dateEl.textContent = label;
+
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-ghost';
+    btn.textContent = 'Restore';
+    btn.onclick = () => restoreBackup(b.url, label);
+
+    row.appendChild(dateEl);
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+
+function restoreBackup(url, label) {
+  showConfirm(
+    `Restore backup from ${label}? This overwrites the current gallery — any unsaved changes will be lost.`,
+    async () => {
+      try {
+        await api('/api/manifest', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ restoreUrl: url }),
+        });
+        deletedUrls = [];
+        await loadState();
+        renderSidebar();
+        renderMain();
+        document.getElementById('btn-save').classList.remove('active');
+        document.getElementById('save-status').textContent = '';
+        closeBackups();
+      } catch (e) {
+        alert('Restore failed — try again.');
+      }
+    },
+    'Restore'
+  );
 }
 
 // ── UPLOAD ────────────────────────────────────────────────
